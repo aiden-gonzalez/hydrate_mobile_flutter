@@ -62,6 +62,14 @@ void main() {
     expect(renamed.statusCode, 200, reason: renamed.body);
     expect(Fob.fromJson(jsonDecode(renamed.body)).name, 'Renamed contract fountain');
 
+    // Map filters: it's a fountain with no bottle filler now
+    final here = LatLng(location.lat, location.lng);
+    Future<List<String>> search(FobFilters filters) async =>
+        (await getFobsInArea(token, here, radiusInMeters: 100, filters: filters)).map((fob) => fob.id).toList();
+    expect(await search(const FobFilters(type: FobType.fountain)), contains(fobId));
+    expect(await search(const FobFilters(type: FobType.fountain, bottleFiller: true)), isNot(contains(fobId)));
+    expect(await search(const FobFilters(type: FobType.bathroom)), isNot(contains(fobId)));
+
     // All of that is in its history, with who did it
     final history = await getFobChanges(token, fobId);
     expect(history.map((change) => change.action),

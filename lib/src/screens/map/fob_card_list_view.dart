@@ -80,7 +80,7 @@ class FobCardListView extends StatelessWidget {
                         const Icon(Icons.location_pin, size: 16, color: Colors.red),
                         const SizedBox(width: 4),
                         Text(
-                          "${calc.distance(fobsCenter, fob.location.toLatLng()).toStringAsFixed(2)} m",
+                          calc.formatDistance(calc.distance(fobsCenter, fob.location.toLatLng())),
                           style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
                         ),
                       ],

@@ -133,4 +133,22 @@ void main() {
       expect((bathroom.toInfo as BathroomInfo).sanitaryProducts, isTrue);
     });
   });
+
+  group('FobFilters', () {
+    test('has no query parameters by default', () {
+      expect(const FobFilters().toQueryParams(), isEmpty);
+      expect(const FobFilters().isActive, isFalse);
+    });
+
+    test("sends the type and only that type's info filters", () {
+      expect(const FobFilters(type: FobType.fountain, bottleFiller: true).toQueryParams(),
+          {'type': 'fountain', 'bottle_filler': 'true'});
+      expect(const FobFilters(type: FobType.bathroom, gender: BathroomGender.allGender, babyChanger: true)
+          .toQueryParams(), {'type': 'bathroom', 'gender': 'all-gender', 'baby_changer': 'true'});
+      // Bathroom options are ignored for fountains (the backend would return nothing), and vice versa
+      expect(const FobFilters(type: FobType.fountain, babyChanger: true, gender: BathroomGender.male)
+          .toQueryParams(), {'type': 'fountain'});
+      expect(const FobFilters(bottleFiller: true, sanitaryProducts: true).toQueryParams(), isEmpty);
+    });
+  });
 }

@@ -12,3 +12,9 @@ double distance(LatLng point1, LatLng point2) {
 
   return earthRadius * c;
 }
+
+// "350 m" up to a kilometer, then "1.2 km"
+String formatDistance(double meters) {
+  if (meters < 1000) return "${meters.round()} m";
+  return "${(meters / 1000).toStringAsFixed(1)} km";
+}

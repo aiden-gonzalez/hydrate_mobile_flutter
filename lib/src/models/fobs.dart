@@ -75,7 +75,7 @@ class BathroomInfo {
     };
   }
 
-  String genderToString(BathroomGender gender) {
+  static String genderToString(BathroomGender gender) {
     return switch (gender) {
       BathroomGender.male => "male",
       BathroomGender.female => "female",
@@ -276,4 +276,46 @@ class FobChange {
       changedAt: json['changed_at'] as int,
     );
   }
+}
+
+// Filters for the map's fob search (GET /api/fobs). Info filters only apply to their own type (the
+// backend returns nothing for fountain and bathroom filters together), and only require a feature,
+// since nobody searches for places without one.
+class FobFilters {
+  final FobType? type; // null for both
+  final bool bottleFiller;
+  final BathroomGender? gender;
+  final bool sanitaryProducts;
+  final bool babyChanger;
+
+  const FobFilters({
+    this.type,
+    this.bottleFiller = false,
+    this.gender,
+    this.sanitaryProducts = false,
+    this.babyChanger = false,
+  });
+
+  bool get isActive => toQueryParams().isNotEmpty;
+
+  Map<String, String> toQueryParams() => {
+    if (type != null) 'type': type!.name,
+    if (type == FobType.fountain && bottleFiller) 'bottle_filler': 'true',
+    if (type == FobType.bathroom && gender != null)
+      'gender': BathroomInfo.genderToString(gender!),
+    if (type == FobType.bathroom && sanitaryProducts) 'sanitary_products': 'true',
+    if (type == FobType.bathroom && babyChanger) 'baby_changer': 'true',
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is FobFilters &&
+      other.type == type &&
+      other.bottleFiller == bottleFiller &&
+      other.gender == gender &&
+      other.sanitaryProducts == sanitaryProducts &&
+      other.babyChanger == babyChanger;
+
+  @override
+  int get hashCode => Object.hash(type, bottleFiller, gender, sanitaryProducts, babyChanger);
 }
