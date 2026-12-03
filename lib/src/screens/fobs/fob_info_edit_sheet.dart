@@ -70,7 +70,7 @@ class _FobInfoEditSheetState extends State<FobInfoEditSheet> {
             const SizedBox(height: 8),
             if (isFountain)
               CheckboxListTile(
-                title: const Text("Has Bottle Filler"),
+                title: const Text("Has a bottle filler"),
                 value: bottleFiller,
                 onChanged: (value) => setState(() => bottleFiller = value!),
                 secondary: const Icon(Icons.water_drop),
@@ -85,13 +85,13 @@ class _FobInfoEditSheetState extends State<FobInfoEditSheet> {
                     .toList(),
               ),
               CheckboxListTile(
-                title: const Text('Period Products Available'),
+                title: const Text('Has period products'),
                 value: sanitaryProducts,
                 onChanged: (value) => setState(() => sanitaryProducts = value!),
                 secondary: const Icon(Icons.spa),
               ),
               CheckboxListTile(
-                title: const Text('Baby Changer Available'),
+                title: const Text('Has a baby changer'),
                 value: babyChanger,
                 onChanged: (value) => setState(() => babyChanger = value!),
                 secondary: const Icon(Icons.baby_changing_station),

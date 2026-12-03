@@ -22,7 +22,7 @@ Thirsty? Need a restroom? hydRate shows you the water fountains and bathrooms ar
 FIND
 • See fountains and bathrooms on a map centered on where you are
 • Browse the closest spots in a list sorted by distance
-• Check photos and details: bottle fillers, baby changing stations, sanitary products and more
+• Check photos and details: bottle fillers, baby changing stations, period products and more
 
 RATE
 • Fountains: taste, temperature and water pressure
