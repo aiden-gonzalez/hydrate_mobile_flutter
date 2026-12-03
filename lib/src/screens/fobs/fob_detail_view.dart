@@ -7,6 +7,7 @@ import 'package:hydrate_mobile_flutter/src/custom_widgets/report_dialog.dart';
 import 'package:hydrate_mobile_flutter/src/models/fobs.dart';
 import 'package:hydrate_mobile_flutter/src/models/misc.dart';
 import 'package:hydrate_mobile_flutter/src/models/ratings.dart';
+import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_history_view.dart';
 import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_info_edit_sheet.dart';
 import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_rating_create_view.dart';
 import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_rename_dialog.dart';
@@ -145,6 +146,8 @@ class _FobDetailViewState extends State<FobDetailView> {
             editDetails(fobWithDetails.fob);
           case "rename":
             rename(fobWithDetails.fob);
+          case "history":
+            Navigator.push(context, MaterialPageRoute(builder: (context) => FobHistoryView(fobId: widget.fobId)));
           case "delete":
             confirmDeleteFob();
         }
@@ -152,6 +155,7 @@ class _FobDetailViewState extends State<FobDetailView> {
       itemBuilder: (context) => [
         const PopupMenuItem(value: "edit", child: Text("Edit details")),
         if (isOwnFob) const PopupMenuItem(value: "rename", child: Text("Rename")),
+        const PopupMenuItem(value: "history", child: Text("View history")),
         const PopupMenuItem(value: "reportPlace", child: Text("Report this place")),
         if (hasPicture) const PopupMenuItem(value: "reportPicture", child: Text("Report this photo")),
         if (creator != null && !isOwnFob)

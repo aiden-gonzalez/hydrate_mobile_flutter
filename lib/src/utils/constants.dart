@@ -21,3 +21,6 @@ const int maxFobSearchRadiusMeters = 25000;
 
 // Longest fob name the backend accepts
 const int maxFobNameLength = 100;
+
+// User id the backend records for changes made by moderators
+const String moderatorUserId = "moderator";

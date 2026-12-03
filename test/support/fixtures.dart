@@ -115,3 +115,14 @@ Map<String, dynamic> contributionsJson({
   List<Map<String, dynamic>> ratings = const [],
   List<Map<String, dynamic>> pictures = const [],
 }) => {'fobs': fobs, 'ratings': ratings, 'pictures': pictures};
+
+// An entry in GET /api/fobs/{id}/changes. username is null for moderators and deleted users.
+Map<String, dynamic> fobChangeJson(int id, Map<String, dynamic> details,
+    {String fobId = 'fount_1', String? username = 'alice', String? userId, int changedAt = fixtureTime}) => {
+  'id': id,
+  'fob_id': fobId,
+  'user_id': userId ?? 'user_${username ?? 'deleted'}',
+  'username': username,
+  'details': details,
+  'changed_at': changedAt,
+};
