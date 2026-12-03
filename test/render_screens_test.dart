@@ -14,6 +14,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hydrate_mobile_flutter/src/localization/app_localizations.dart';
 import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_detail_view.dart';
+import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_history_view.dart';
 import 'package:hydrate_mobile_flutter/src/screens/map/open_map_view.dart';
 import 'package:hydrate_mobile_flutter/src/screens/profile_view.dart';
 import 'package:hydrate_mobile_flutter/src/screens/settings/settings_controller.dart';
@@ -75,11 +76,14 @@ Map<String, ScreenToRender> screens(SettingsController settings) {
     }),
     'fountain_edit_details': ScreenToRender(fountainDetails, interact: tapMenuItem('Edit details')),
     'fountain_rename': ScreenToRender(fountainDetails, interact: tapMenuItem('Rename')),
+    'fountain_history': ScreenToRender(() => const FobHistoryView(fobId: 'fount_1')),
     'bathroom_details': ScreenToRender(bathroomDetails),
     'bathroom_edit_details': ScreenToRender(bathroomDetails, interact: tapMenuItem('Edit details')),
     'profile': ScreenToRender(() => ProfileView(settingsController: settings, camera: camera)),
   };
 }
+
+int ago(Duration duration) => DateTime.now().subtract(duration).millisecondsSinceEpoch;
 
 // What the data screens above load
 FakeBackend fakeBackend() {
@@ -93,6 +97,14 @@ FakeBackend fakeBackend() {
     ]))
     // Its creator has deleted their account
     ..on('GET', 'fobs/bath_1/details', fobDetailsJson(bathroom, creatorDeleted: true, ratings: [bathroomRatingJson()]))
+    ..on('GET', 'fobs/fount_1/changes', [
+      fobChangeJson(1, {'action': 'create', 'name': 'Library fountain', 'location': locationJson(),
+          'info': {'bottle_filler': false}}, changedAt: ago(const Duration(days: 12))),
+      fobChangeJson(2, {'action': 'update_info', 'from': {'bottle_filler': false}, 'to': {'bottle_filler': true}},
+          username: 'bob', changedAt: ago(const Duration(days: 3))),
+      fobChangeJson(3, {'action': 'rename', 'from': 'Library fountain', 'to': 'Library 2nd floor fountain'},
+          changedAt: ago(const Duration(hours: 5))),
+    ])
     ..on('GET', 'me/contributions', contributionsJson(
       fobs: [fountain, bathroomJson(id: 'bath_2', name: 'Gym locker room')],
       ratings: [fountainRatingJson(id: 'fountrate_3', rater: 'alice')],

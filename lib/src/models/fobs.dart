@@ -214,3 +214,66 @@ class FobWithDetails {
     );
   }
 }
+
+enum FobChangeAction { create, updateInfo, rename, delete }
+
+// An entry in a fob's history (GET /api/fobs/{id}/changes)
+class FobChange {
+  final int id;
+  final String fobId;
+  final String userId;
+  final String? username; // Null for moderators and users who have deleted their account
+  final FobChangeAction action;
+  final Map<String, dynamic> details;
+  final int changedAt; // Unix epoch milliseconds
+
+  const FobChange({
+    required this.id,
+    required this.fobId,
+    required this.userId,
+    required this.username,
+    required this.action,
+    required this.details,
+    required this.changedAt,
+  });
+
+  bool get byModerator => userId == constants.moderatorUserId;
+
+  // For updateInfo: the info before and after (FountainInfo or BathroomInfo)
+  dynamic get fromInfo => _parseInfo(details['from']);
+  dynamic get toInfo => _parseInfo(details['to']);
+
+  // For rename: the name before and after
+  String? get fromName => action == FobChangeAction.rename ? details['from'] as String : null;
+  String? get toName => action == FobChangeAction.rename ? details['to'] as String : null;
+
+  dynamic _parseInfo(dynamic json) {
+    if (action != FobChangeAction.updateInfo) return null;
+    return fobId.startsWith(constants.fountainIdPrefix)
+        ? FountainInfo.fromJson(json as Map<String, dynamic>)
+        : BathroomInfo.fromJson(json as Map<String, dynamic>);
+  }
+
+  static FobChangeAction actionFromString(String action) {
+    return switch (action) {
+      'create' => FobChangeAction.create,
+      'update_info' => FobChangeAction.updateInfo,
+      'rename' => FobChangeAction.rename,
+      'delete' => FobChangeAction.delete,
+      _ => throw FormatException('Unknown fob change action $action'),
+    };
+  }
+
+  factory FobChange.fromJson(Map<String, dynamic> json) {
+    final details = json['details'] as Map<String, dynamic>;
+    return FobChange(
+      id: json['id'] as int,
+      fobId: json['fob_id'] as String,
+      userId: json['user_id'] as String,
+      username: json['username'] as String?,
+      action: actionFromString(details['action'] as String),
+      details: details,
+      changedAt: json['changed_at'] as int,
+    );
+  }
+}

@@ -83,4 +83,54 @@ void main() {
       expect(fob.location.lng, -87.0);
     });
   });
+
+  group('FobChange', () {
+    Map<String, dynamic> changeJson(Map<String, dynamic> details, {String fobId = 'fount_123', String? username}) => {
+      'id': 1,
+      'fob_id': fobId,
+      'user_id': username == null ? 'moderator' : 'user_$username',
+      'username': username,
+      'details': details,
+      'changed_at': 1793491200000,
+    };
+
+    test('parses each kind of change', () {
+      final created = FobChange.fromJson(changeJson({
+        'action': 'create', 'name': 'Library fountain', 'location': {'latitude': 1, 'longitude': 2},
+        'info': {'bottle_filler': true},
+      }, username: 'alice'));
+      expect(created.action, FobChangeAction.create);
+      expect(created.username, 'alice');
+      expect(created.changedAt, 1793491200000);
+
+      final renamed = FobChange.fromJson(changeJson({'action': 'rename', 'from': 'Old', 'to': 'New'}, username: 'alice'));
+      expect(renamed.action, FobChangeAction.rename);
+      expect((renamed.fromName, renamed.toName), ('Old', 'New'));
+
+      final deleted = FobChange.fromJson(changeJson({
+        'action': 'delete', 'name': 'Library fountain', 'location': {'latitude': 1, 'longitude': 2},
+        'info': {'bottle_filler': true},
+      }));
+      expect(deleted.action, FobChangeAction.delete);
+      expect(deleted.byModerator, isTrue);
+      expect(deleted.username, isNull);
+    });
+
+    test('parses info updates as fountain or bathroom info depending on the fob', () {
+      final fountain = FobChange.fromJson(changeJson({
+        'action': 'update_info', 'from': {'bottle_filler': false}, 'to': {'bottle_filler': true},
+      }, username: 'bob'));
+      expect(fountain.action, FobChangeAction.updateInfo);
+      expect((fountain.fromInfo as FountainInfo).bottleFiller, isFalse);
+      expect((fountain.toInfo as FountainInfo).bottleFiller, isTrue);
+
+      final bathroom = FobChange.fromJson(changeJson({
+        'action': 'update_info',
+        'from': {'gender': 'male', 'sanitary_products': false, 'baby_changer': false},
+        'to': {'gender': 'all-gender', 'sanitary_products': true, 'baby_changer': false},
+      }, fobId: 'bath_123', username: 'bob'));
+      expect((bathroom.toInfo as BathroomInfo).gender, BathroomGender.allGender);
+      expect((bathroom.toInfo as BathroomInfo).sanitaryProducts, isTrue);
+    });
+  });
 }
