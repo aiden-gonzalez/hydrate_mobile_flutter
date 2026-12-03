@@ -247,7 +247,7 @@ class _FobCreateViewState extends State<FobCreateView> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: CheckboxListTile(
-                title: const Text("Has Bottle Filler"),
+                title: const Text("Has a bottle filler"),
                 value: hasBottleFiller,
                 onChanged: (bool? value) => setState(() => hasBottleFiller = value!),
                 secondary: const Icon(Icons.water_drop),
@@ -285,7 +285,7 @@ class _FobCreateViewState extends State<FobCreateView> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: CheckboxListTile(
-          title: const Text('Period Products Available'),
+          title: const Text('Has period products'),
           value: hasPeriodProducts,
           onChanged: (bool? value) => setState(() => hasPeriodProducts = value!),
           secondary: const Icon(Icons.spa),
@@ -294,7 +294,7 @@ class _FobCreateViewState extends State<FobCreateView> {
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: 20),
         child: CheckboxListTile(
-          title: const Text('Baby Changer Available'),
+          title: const Text('Has a baby changer'),
           value: hasBabyChanger,
           onChanged: (bool? value) => setState(() => hasBabyChanger = value!),
           secondary: const Icon(Icons.baby_changing_station),
