@@ -18,3 +18,6 @@ const String termsOfUseUrl = "https://aiden-gonzalez.github.io/hydrate_mobile_fl
 
 // Largest fob search radius the backend accepts
 const int maxFobSearchRadiusMeters = 25000;
+
+// Longest fob name the backend accepts
+const int maxFobNameLength = 100;

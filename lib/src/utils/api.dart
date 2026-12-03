@@ -122,6 +122,16 @@ Future<http.Response> deleteFob(String token, String fobId) {
   return apiRequest(HttpMethod.delete, "fobs/$fobId", token: token);
 }
 
+// Any signed in user can update a fob's info. It must match the fob's type (FountainInfo or BathroomInfo).
+Future<http.Response> updateFobInfo(String token, String fobId, dynamic info) {
+  return apiRequest(HttpMethod.put, "fobs/$fobId", body: info.toJson(), token: token);
+}
+
+// Only the fob's creator can rename it
+Future<http.Response> renameFob(String token, String fobId, String name) {
+  return apiRequest(HttpMethod.put, "fobs/$fobId/name", body: {'name': name}, token: token);
+}
+
 // RATING ENDPOINTS
 
 Future<http.Response> createRating(String token, String fobId, dynamic ratingDetails) {

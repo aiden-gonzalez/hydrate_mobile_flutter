@@ -1,11 +1,15 @@
 import 'package:camera/camera.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:hydrate_mobile_flutter/src/custom_widgets/fob_info_chips.dart';
 import 'package:hydrate_mobile_flutter/src/custom_widgets/rating_details_widget.dart';
 import 'package:hydrate_mobile_flutter/src/custom_widgets/report_dialog.dart';
 import 'package:hydrate_mobile_flutter/src/models/fobs.dart';
 import 'package:hydrate_mobile_flutter/src/models/misc.dart';
 import 'package:hydrate_mobile_flutter/src/models/ratings.dart';
+import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_info_edit_sheet.dart';
 import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_rating_create_view.dart';
+import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_rename_dialog.dart';
 import 'package:hydrate_mobile_flutter/src/screens/profile_view.dart';
 import 'package:hydrate_mobile_flutter/src/screens/settings/settings_controller.dart';
 import 'package:hydrate_mobile_flutter/src/utils/api.dart';
@@ -35,6 +39,8 @@ class FobDetailView extends StatefulWidget {
 class _FobDetailViewState extends State<FobDetailView> {
   late Future<FobWithDetails> fobDetailsFuture;
   int _currentImageIndex = 0;
+  // Set once this place is edited or renamed, so the map refreshes when we go back
+  bool _changed = false;
   
   final SizedBox skeletonFobPicture = SizedBox(
     width: double.infinity,
@@ -44,9 +50,12 @@ class _FobDetailViewState extends State<FobDetailView> {
   @override
   void initState() {
     super.initState();
-    // Get access token
+    fobDetailsFuture = loadDetails();
+  }
+
+  Future<FobWithDetails> loadDetails() {
     final tokenStore = useTokenStore();
-    fobDetailsFuture = AuthService.checkOrRefreshToken(tokenStore.state).then((tokens) {
+    return AuthService.checkOrRefreshToken(tokenStore.state).then((tokens) {
       if (tokens == null) {
         debugPrint("Unable to fetch fob details: No valid token");
         return Future.error("No valid token");
@@ -132,11 +141,17 @@ class _FobDetailViewState extends State<FobDetailView> {
           case "reportUser":
             showReportDialog(context,
                 contentType: ReportContentType.user, contentId: creator!.username, title: "Report ${creator.username}");
+          case "edit":
+            editDetails(fobWithDetails.fob);
+          case "rename":
+            rename(fobWithDetails.fob);
           case "delete":
             confirmDeleteFob();
         }
       },
       itemBuilder: (context) => [
+        const PopupMenuItem(value: "edit", child: Text("Edit details")),
+        if (isOwnFob) const PopupMenuItem(value: "rename", child: Text("Rename")),
         const PopupMenuItem(value: "reportPlace", child: Text("Report this place")),
         if (hasPicture) const PopupMenuItem(value: "reportPicture", child: Text("Report this photo")),
         if (creator != null && !isOwnFob)
@@ -144,6 +159,33 @@ class _FobDetailViewState extends State<FobDetailView> {
         if (isOwnFob) const PopupMenuItem(value: "delete", child: Text("Delete this place")),
       ],
     );
+  }
+
+  Future<void> editDetails(Fob fob) async {
+    final newInfo = await showFobInfoEditSheet(context, fob.info);
+    if (newInfo == null) return;
+    await saveChange((token) => updateFobInfo(token, fob.id, newInfo));
+  }
+
+  Future<void> rename(Fob fob) async {
+    final newName = await showFobRenameDialog(context, fob.name);
+    if (newName == null) return;
+    await saveChange((token) => renameFob(token, fob.id, newName));
+  }
+
+  // Sends an edit to the backend, then reloads the details to show it
+  Future<void> saveChange(Future<http.Response> Function(String token) request) async {
+    final tokens = await AuthService.checkOrRefreshToken(useTokenStore().state);
+    final response = tokens == null ? null : await request(tokens.accessToken);
+    if (!mounted) return;
+    if (response?.statusCode == 200) {
+      setState(() {
+        _changed = true;
+        fobDetailsFuture = loadDetails();
+      });
+    } else {
+      toast.showToast(context, "Couldn't save your changes, please try again.");
+    }
   }
 
   Future<void> confirmDeleteFob() async {
@@ -209,6 +251,8 @@ class _FobDetailViewState extends State<FobDetailView> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(fobWithDetails.fob.name, style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 8),
+        FobInfoChips(info: fobWithDetails.fob.info),
         const SizedBox(height: 15),
         Row(
           children: [
@@ -401,6 +445,17 @@ class _FobDetailViewState extends State<FobDetailView> {
 
   @override
   Widget build(BuildContext context) {
+    // After an edit, going back tells the previous screen to refresh
+    return PopScope(
+      canPop: !_changed,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) Navigator.pop(context, true);
+      },
+      child: buildScaffold(),
+    );
+  }
+
+  Widget buildScaffold() {
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.fobId.startsWith(constants.fountainIdPrefix) ? "Fountain" : "Bathroom"),
@@ -428,14 +483,7 @@ class _FobDetailViewState extends State<FobDetailView> {
           );
           // Refresh the ratings list after returning from the rating creation page
           setState(() {
-            final tokenStore = useTokenStore();
-            fobDetailsFuture = AuthService.checkOrRefreshToken(tokenStore.state).then((tokens) {
-              if (tokens == null) {
-                debugPrint("Unable to fetch fob details: No valid token");
-                return Future.error("No valid token");
-              }
-              return getFobWithDetails(tokens.accessToken, widget.fobId);
-            });
+            fobDetailsFuture = loadDetails();
           });
         },
         tooltip: 'Add Rating',

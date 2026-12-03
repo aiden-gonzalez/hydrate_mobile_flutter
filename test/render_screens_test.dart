@@ -41,19 +41,45 @@ const backgroundImages = ['assets/images/home.jpg'];
 
 const camera = CameraDescription(name: 'none', lensDirection: CameraLensDirection.back, sensorOrientation: 0);
 
-// Screens to render, and whether to be signed in (as alice) for them
-Map<String, ({bool signedIn, Widget Function() build})> screens(SettingsController settings) => {
-  'welcome': (signedIn: false, build: () => WelcomeScreen(settingsController: settings, camera: camera)),
-  'login': (signedIn: false, build: () => LoginScreen(settingsController: settings, camera: camera)),
-  'signup': (signedIn: false, build: () => SignupScreen(settingsController: settings, camera: camera)),
-  'reset_password': (signedIn: false, build: () => const ResetPasswordScreen(email: 'you@example.com')),
-  'map': (signedIn: true, build: () => OpenMapView(settingsController: settings, camera: camera)),
-  'fountain_details': (signedIn: true,
-      build: () => FobDetailView(settingsController: settings, camera: camera, fobId: 'fount_1')),
-  'bathroom_details': (signedIn: true,
-      build: () => FobDetailView(settingsController: settings, camera: camera, fobId: 'bath_1')),
-  'profile': (signedIn: true, build: () => ProfileView(settingsController: settings, camera: camera)),
+class ScreenToRender {
+  const ScreenToRender(this.build, {this.signedIn = true, this.interact});
+
+  final Widget Function() build;
+  // Whether to be signed in (as alice)
+  final bool signedIn;
+  // Taps etc. before rendering, to show menus, dialogs and sheets
+  final Future<void> Function(WidgetTester tester)? interact;
+}
+
+// Taps the item in a screen's popup menu (e.g. the fob detail screen's options)
+Future<void> Function(WidgetTester) tapMenuItem(String item) => (tester) async {
+  await tester.tap(find.byType(PopupMenuButton<String>));
+  await settle(tester);
+  await tester.tap(find.text(item));
+  await settle(tester);
 };
+
+Map<String, ScreenToRender> screens(SettingsController settings) {
+  fountainDetails() => FobDetailView(settingsController: settings, camera: camera, fobId: 'fount_1');
+  bathroomDetails() => FobDetailView(settingsController: settings, camera: camera, fobId: 'bath_1');
+  return {
+    'welcome': ScreenToRender(() => WelcomeScreen(settingsController: settings, camera: camera), signedIn: false),
+    'login': ScreenToRender(() => LoginScreen(settingsController: settings, camera: camera), signedIn: false),
+    'signup': ScreenToRender(() => SignupScreen(settingsController: settings, camera: camera), signedIn: false),
+    'reset_password': ScreenToRender(() => const ResetPasswordScreen(email: 'you@example.com'), signedIn: false),
+    'map': ScreenToRender(() => OpenMapView(settingsController: settings, camera: camera)),
+    'fountain_details': ScreenToRender(fountainDetails),
+    'fountain_details_menu': ScreenToRender(fountainDetails, interact: (tester) async {
+      await tester.tap(find.byType(PopupMenuButton<String>));
+      await settle(tester);
+    }),
+    'fountain_edit_details': ScreenToRender(fountainDetails, interact: tapMenuItem('Edit details')),
+    'fountain_rename': ScreenToRender(fountainDetails, interact: tapMenuItem('Rename')),
+    'bathroom_details': ScreenToRender(bathroomDetails),
+    'bathroom_edit_details': ScreenToRender(bathroomDetails, interact: tapMenuItem('Edit details')),
+    'profile': ScreenToRender(() => ProfileView(settingsController: settings, camera: camera)),
+  };
+}
 
 // What the data screens above load
 FakeBackend fakeBackend() {
@@ -82,7 +108,14 @@ Future<void> loadFont(String family, List<String> files) async {
   await loader.load();
 }
 
-Future<void> renderScreen(WidgetTester tester, Widget screen, Size size, double pixelRatio, String path) async {
+// Lets requests and animations finish. Not pumpAndSettle, since loading spinners never settle.
+Future<void> settle(WidgetTester tester) async {
+  for (var i = 0; i < 30; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
+Future<void> renderScreen(WidgetTester tester, ScreenToRender screen, Size size, double pixelRatio, String path) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = pixelRatio;
   addTearDown(tester.view.reset);
@@ -98,7 +131,9 @@ Future<void> renderScreen(WidgetTester tester, Widget screen, Size size, double 
         GlobalCupertinoLocalizations.delegate,
       ],
       supportedLocales: const [Locale('en', '')],
-      home: RepaintBoundary(key: const Key('screen'), child: screen),
+      // The boundary is above the Navigator, so dialogs and sheets are included in the render
+      builder: (context, child) => RepaintBoundary(key: const Key('screen'), child: child),
+      home: screen.build(),
     ),
   ));
 
@@ -112,9 +147,9 @@ Future<void> renderScreen(WidgetTester tester, Widget screen, Size size, double 
       await precacheImage((element.widget as Image).image, element);
     }
   });
-  // Let requests and animations finish. Not pumpAndSettle, since loading spinners never settle.
-  for (var i = 0; i < 30; i++) {
-    await tester.pump(const Duration(milliseconds: 100));
+  await settle(tester);
+  if (screen.interact != null) {
+    await screen.interact!(tester);
   }
 
   // With --update-goldens this writes the PNG instead of comparing against it
@@ -135,7 +170,7 @@ void main() {
         testWidgets('$screenName ($deviceName)', (tester) async {
           fakeBackend().install(username: screen.signedIn ? 'alice' : null);
           await renderScreen(
-              tester, screen.build(), device.size, device.pixelRatio, '$outputDir/${screenName}_$deviceName.png');
+              tester, screen, device.size, device.pixelRatio, '$outputDir/${screenName}_$deviceName.png');
         });
       }
     }
