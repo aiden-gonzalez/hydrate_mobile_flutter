@@ -51,16 +51,16 @@ class FountainInfo {
 
 class BathroomInfo {
   final BathroomGender gender;
-  final bool sanitaryProducts;
+  final bool periodProducts;
   final bool babyChanger;
 
   const BathroomInfo(
-    {required this.gender, required this.sanitaryProducts, required this.babyChanger});
+    {required this.gender, required this.periodProducts, required this.babyChanger});
 
-  factory BathroomInfo.from({required String gender, required bool sanitaryProducts, required bool babyChanger}) {
+  factory BathroomInfo.from({required String gender, required bool periodProducts, required bool babyChanger}) {
     return BathroomInfo(
       gender: genderFromString(gender),
-      sanitaryProducts: sanitaryProducts,
+      periodProducts: periodProducts,
       babyChanger: babyChanger
     );
   }
@@ -86,7 +86,7 @@ class BathroomInfo {
   Map<String, dynamic> toJson() =>
     {
       'gender': genderToString(gender),
-      'sanitary_products': sanitaryProducts,
+      'period_products': periodProducts,
       'baby_changer': babyChanger
     };
 
@@ -94,12 +94,12 @@ class BathroomInfo {
     return switch (json) {
       {
         'gender': String gender,
-        'sanitary_products': bool sanitaryProducts,
+        'period_products': bool periodProducts,
         'baby_changer': bool babyChanger
       } =>
         BathroomInfo(
           gender: genderFromString(gender),
-          sanitaryProducts: sanitaryProducts,
+          periodProducts: periodProducts,
           babyChanger: babyChanger
         ),
       _ => throw const FormatException('Failed to decode JSON BathroomInfo!')
@@ -285,14 +285,14 @@ class FobFilters {
   final FobType? type; // null for both
   final bool bottleFiller;
   final BathroomGender? gender;
-  final bool sanitaryProducts;
+  final bool periodProducts;
   final bool babyChanger;
 
   const FobFilters({
     this.type,
     this.bottleFiller = false,
     this.gender,
-    this.sanitaryProducts = false,
+    this.periodProducts = false,
     this.babyChanger = false,
   });
 
@@ -303,7 +303,7 @@ class FobFilters {
     if (type == FobType.fountain && bottleFiller) 'bottle_filler': 'true',
     if (type == FobType.bathroom && gender != null)
       'gender': BathroomInfo.genderToString(gender!),
-    if (type == FobType.bathroom && sanitaryProducts) 'sanitary_products': 'true',
+    if (type == FobType.bathroom && periodProducts) 'period_products': 'true',
     if (type == FobType.bathroom && babyChanger) 'baby_changer': 'true',
   };
 
@@ -313,9 +313,9 @@ class FobFilters {
       other.type == type &&
       other.bottleFiller == bottleFiller &&
       other.gender == gender &&
-      other.sanitaryProducts == sanitaryProducts &&
+      other.periodProducts == periodProducts &&
       other.babyChanger == babyChanger;
 
   @override
-  int get hashCode => Object.hash(type, bottleFiller, gender, sanitaryProducts, babyChanger);
+  int get hashCode => Object.hash(type, bottleFiller, gender, periodProducts, babyChanger);
 }

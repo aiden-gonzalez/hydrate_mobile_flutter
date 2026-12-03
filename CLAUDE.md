@@ -36,7 +36,7 @@ CI uses the same Flutter version (see `.github/workflows/ci.yml`).
 
 ## Wording
 
-- Say "period products" in anything users see (not "sanitary" or "menstrual" products). The backend's
-  field is still called `sanitary_products`; that name is internal and stays.
+- Say "period products" (not "sanitary" or "menstrual" products), in anything users see and in code:
+  the API field is `period_products` and the Dart field `periodProducts`.
 - Feature labels use the same sentence-case phrasing when creating, editing and filtering: "Has a
   bottle filler", "Has period products", "Has a baby changer".
