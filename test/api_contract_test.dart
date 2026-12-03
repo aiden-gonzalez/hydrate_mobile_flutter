@@ -87,7 +87,15 @@ void main() {
     expect(details.user?.email, isNull, reason: 'other users must not see emails');
     expect(details.ratingsWithDetails.single.rating.details, isA<FountainRatingDetails>());
 
-    // Profile contributions
+    // Profile: a new account has no name, which can then be set
+    expect((await getProfile(token, username)).fullName, '');
+    final profileUpdate = await updateProfile(token, username,
+        const Profile(fullName: 'Contract Tester', pictureLink: 'https://example.com/me.jpg'));
+    expect(profileUpdate.statusCode, 200, reason: profileUpdate.body);
+    expect((await getProfile(token, username)).fullName, 'Contract Tester');
+
+    // Profile contributions, as yourself and as seen by others
+    expect((await getUserContributions(token, username)).statusCode, 200);
     final contributions = await getOwnUserContributions(token);
     expect(contributions.statusCode, 200, reason: contributions.body);
     expect(UserContributions.fromJson(jsonDecode(contributions.body)).fountains.single.id, fobId);
