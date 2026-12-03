@@ -20,6 +20,11 @@ flutter analyze
 flutter test
 ```
 
+To check screen layouts without a device, `tool/render_screens.sh` renders the screens listed in
+`test/render_screens_test.dart` at a typical and a small phone size, to PNGs in
+`build/screenshots/`. Pass a screen name to render just that one, e.g.
+`tool/render_screens.sh signup`.
+
 ## Release builds (Google Play)
 
 Release builds are signed with an *upload key* read from `android/key.properties`,
