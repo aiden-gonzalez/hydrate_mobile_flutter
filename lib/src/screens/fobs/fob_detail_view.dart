@@ -473,26 +473,45 @@ class _FobDetailViewState extends State<FobDetailView> {
         ],
       ),
       body: buildPageStack(),
-      floatingActionButton: FloatingActionButton.extended(
-        label: const Text("Add Rating"),
-        onPressed: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => FobRatingCreateView(
-                camera: widget.camera,
-                fobId: widget.fobId
-              )
+      floatingActionButton: FutureBuilder<FobWithDetails>(
+        future: fobDetailsFuture,
+        builder: (context, snapshot) => buildRatingButton(snapshot.data),
+      ),
+    );
+  }
+
+  // "Add Rating", or "Edit your rating" once the user has rated this place (they can only rate it once)
+  Widget buildRatingButton(FobWithDetails? fobWithDetails) {
+    final username = useTokenStore().state.username;
+    final ownRating = fobWithDetails?.ratingsWithDetails
+        .where((ratingWithDetails) => ratingWithDetails.user.username == username)
+        .firstOrNull
+        ?.rating;
+    final label = ownRating == null ? "Add Rating" : "Edit your rating";
+
+    return FloatingActionButton.extended(
+      label: Text(label),
+      tooltip: label,
+      icon: Icon(ownRating == null ? Icons.add : Icons.edit),
+      onPressed: () async {
+        final saved = await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => FobRatingCreateView(
+              camera: widget.camera,
+              fobId: widget.fobId,
+              existingRating: ownRating,
             )
-          );
-          // Refresh the ratings list after returning from the rating creation page
+          )
+        );
+        // Refresh the ratings, and the map's average rating when we go back
+        if (saved == true) {
           setState(() {
+            _changed = true;
             fobDetailsFuture = loadDetails();
           });
-        },
-        tooltip: 'Add Rating',
-        icon: const Icon(Icons.add),
-      ),
+        }
+      },
     );
   }
 }

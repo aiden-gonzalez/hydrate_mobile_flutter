@@ -10,11 +10,14 @@ import 'package:hydrate_mobile_flutter/src/utils/stores.dart';
 import 'package:hydrate_mobile_flutter/src/utils/toast.dart' as toast;
 import 'package:image_picker/image_picker.dart';
 
+// Adds a rating for a place, or with existingRating, edits the user's rating (users can only rate a
+// place once)
 class FobRatingCreateView extends StatefulWidget {
-  const FobRatingCreateView({super.key, required this.camera, required this.fobId});
+  const FobRatingCreateView({super.key, required this.camera, required this.fobId, this.existingRating});
 
   final CameraDescription camera;
   final String fobId;
+  final Rating? existingRating;
 
   @override
   State<FobRatingCreateView> createState() => _FobRatingCreateViewState();
@@ -38,12 +41,32 @@ class _FobRatingCreateViewState extends State<FobRatingCreateView> {
   int privacy = 3;
   int washing = 3;
 
+  bool get isEditing => widget.existingRating != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Start from the user's existing rating when editing
+    final details = widget.existingRating?.details;
+    if (details is FountainRatingDetails) {
+      pressure = details.pressure;
+      taste = details.taste;
+      temperature = details.temperature;
+    } else if (details is BathroomRatingDetails) {
+      cleanliness = details.cleanliness;
+      decor = details.decor;
+      drying = details.drying;
+      privacy = details.privacy;
+      washing = details.washing;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
       top: false,
       child: Scaffold(
-        appBar: AppBar(title: const Text('Add Rating')),
+        appBar: AppBar(title: Text(isEditing ? 'Edit your rating' : 'Add Rating')),
         body: SingleChildScrollView(
           child: Center(
             child: Column(
@@ -140,7 +163,7 @@ class _FobRatingCreateViewState extends State<FobRatingCreateView> {
           ],
           ElevatedButton(
             onPressed: submitRating,
-            child: const Text('Submit'),
+            child: Text(isEditing ? 'Save' : 'Submit'),
           ),
         ],
       ),
@@ -183,28 +206,32 @@ class _FobRatingCreateViewState extends State<FobRatingCreateView> {
               washing: washing,
             );
 
-      final ratingCreationResponse = await createRating(
-        useTokenStore().state.accessToken,
-        widget.fobId,
-        ratingDetails,
-      );
+      final token = useTokenStore().state.accessToken;
+      final ratingResponse = isEditing
+          ? await updateRating(token, widget.fobId, widget.existingRating!.id, ratingDetails)
+          : await createRating(token, widget.fobId, ratingDetails);
 
-      if (ratingCreationResponse.statusCode != 201) {
-        toast.showToast(context, "Failed to submit rating: ${ratingCreationResponse.body}");
+      if (!mounted) return;
+      if (ratingResponse.statusCode != (isEditing ? 200 : 201)) {
+        toast.showToast(context, "Failed to submit rating: ${ratingResponse.body}");
         return;
       }
 
       // Now upload the image if it exists
       if (imagePath != null) {
+        String message;
         try {
           await pictureUploadFlow(useTokenStore().state.accessToken, widget.fobId, File(imagePath!));
-          toast.showToast(context, "Rating submitted successfully");
+          message = "Rating submitted successfully";
         } catch (error) {
-          toast.showToast(context, "Rating created successfully, but picture failed to upload: $error");
+          message = "Rating saved, but the picture failed to upload: $error";
         }
+        if (!mounted) return;
+        toast.showToast(context, message);
       }
-      
-      Navigator.pop(context);
+
+      // Tell the place's screen the rating was saved
+      if (mounted) Navigator.pop(context, true);
     }
   }
 }

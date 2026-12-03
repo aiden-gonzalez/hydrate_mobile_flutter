@@ -73,6 +73,14 @@ void main() {
     final rating = await createRating(token, fobId,
         const FountainRatingDetails(pressure: 4, taste: 5, temperature: 3));
     expect(rating.statusCode, 201, reason: rating.body);
+    // A place can only be rated once, after that the rating is updated
+    expect((await createRating(token, fobId, const FountainRatingDetails(pressure: 1, taste: 1, temperature: 1)))
+        .statusCode, 400);
+    final ratingId = Rating.fromJson(jsonDecode(rating.body)).id;
+    final updatedRating = await updateRating(token, fobId, ratingId,
+        const FountainRatingDetails(pressure: 5, taste: 5, temperature: 5));
+    expect(updatedRating.statusCode, 200, reason: updatedRating.body);
+    expect((Rating.fromJson(jsonDecode(updatedRating.body)).details as FountainRatingDetails).pressure, 5);
 
     final details = await getFobWithDetails(token, fobId);
     expect(details.user?.username, username);
