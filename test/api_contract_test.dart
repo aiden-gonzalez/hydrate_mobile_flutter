@@ -62,6 +62,13 @@ void main() {
     expect(renamed.statusCode, 200, reason: renamed.body);
     expect(Fob.fromJson(jsonDecode(renamed.body)).name, 'Renamed contract fountain');
 
+    // All of that is in its history, with who did it
+    final history = await getFobChanges(token, fobId);
+    expect(history.map((change) => change.action),
+        [FobChangeAction.create, FobChangeAction.updateInfo, FobChangeAction.rename]);
+    expect(history.map((change) => change.username), everyElement(username));
+    expect(history[2].toName, 'Renamed contract fountain');
+
     // Rate it and load the details screen data
     final rating = await createRating(token, fobId,
         const FountainRatingDetails(pressure: 4, taste: 5, temperature: 3));

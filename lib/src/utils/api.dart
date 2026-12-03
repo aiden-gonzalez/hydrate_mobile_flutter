@@ -132,6 +132,15 @@ Future<http.Response> renameFob(String token, String fobId, String name) {
   return apiRequest(HttpMethod.put, "fobs/$fobId/name", body: {'name': name}, token: token);
 }
 
+// A fob's history, oldest first
+Future<List<FobChange>> getFobChanges(String token, String fobId) async {
+  final response = await apiRequest(HttpMethod.get, "fobs/$fobId/changes", token: token);
+  if (response.statusCode != 200) {
+    return Future.error("Failed to get fob history (${response.statusCode}): ${response.body}");
+  }
+  return (jsonDecode(response.body) as List).map((change) => FobChange.fromJson(change)).toList();
+}
+
 // RATING ENDPOINTS
 
 Future<http.Response> createRating(String token, String fobId, dynamic ratingDetails) {
