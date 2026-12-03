@@ -126,11 +126,11 @@ void main() {
 
       final bathroom = FobChange.fromJson(changeJson({
         'action': 'update_info',
-        'from': {'gender': 'male', 'sanitary_products': false, 'baby_changer': false},
-        'to': {'gender': 'all-gender', 'sanitary_products': true, 'baby_changer': false},
+        'from': {'gender': 'male', 'period_products': false, 'baby_changer': false},
+        'to': {'gender': 'all-gender', 'period_products': true, 'baby_changer': false},
       }, fobId: 'bath_123', username: 'bob'));
       expect((bathroom.toInfo as BathroomInfo).gender, BathroomGender.allGender);
-      expect((bathroom.toInfo as BathroomInfo).sanitaryProducts, isTrue);
+      expect((bathroom.toInfo as BathroomInfo).periodProducts, isTrue);
     });
   });
 
@@ -148,7 +148,7 @@ void main() {
       // Bathroom options are ignored for fountains (the backend would return nothing), and vice versa
       expect(const FobFilters(type: FobType.fountain, babyChanger: true, gender: BathroomGender.male)
           .toQueryParams(), {'type': 'fountain'});
-      expect(const FobFilters(bottleFiller: true, sanitaryProducts: true).toQueryParams(), isEmpty);
+      expect(const FobFilters(bottleFiller: true, periodProducts: true).toQueryParams(), isEmpty);
     });
   });
 }

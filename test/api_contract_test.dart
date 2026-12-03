@@ -57,7 +57,7 @@ void main() {
     expect((Fob.fromJson(jsonDecode(updated.body)).info as FountainInfo).bottleFiller, isFalse);
     // Bathroom info on a fountain is rejected
     expect((await updateFobInfo(token, fobId, BathroomInfo.from(
-        gender: 'male', sanitaryProducts: false, babyChanger: false))).statusCode, 400);
+        gender: 'male', periodProducts: false, babyChanger: false))).statusCode, 400);
     final renamed = await renameFob(token, fobId, 'Renamed contract fountain');
     expect(renamed.statusCode, 200, reason: renamed.body);
     expect(Fob.fromJson(jsonDecode(renamed.body)).name, 'Renamed contract fountain');
@@ -113,6 +113,17 @@ void main() {
     expect((await reportContent(token, ReportContentType.user, username, ReportReason.other, details: 'test')).statusCode, 201);
     expect((await sendPasswordResetEmail(email)).statusCode, 200);
     expect((await resetPassword('NOTACODE', 'newpassword1', 'newpassword1')).statusCode, 400);
+
+    // A bathroom with period products, read back and found with the filter
+    final bathroomLocation = Location(lat: location.lat + 0.0001, lng: location.lng);
+    final bathroom = await createFob(token, FobCreationDetails(
+        type: FobType.bathroom, name: 'Contract bathroom', location: bathroomLocation,
+        info: const BathroomInfo(gender: BathroomGender.allGender, periodProducts: true, babyChanger: false)));
+    expect(bathroom.statusCode, 201, reason: bathroom.body);
+    final bathroomId = Fob.fromJson(jsonDecode(bathroom.body)).id;
+    expect(((await getFobWithDetails(token, bathroomId)).fob.info as BathroomInfo).periodProducts, isTrue);
+    expect(await search(const FobFilters(type: FobType.bathroom, periodProducts: true)), contains(bathroomId));
+    expect((await deleteFob(token, bathroomId)).statusCode, 200);
 
     // Clean up: delete the fob, then the account
     expect((await deleteFob(token, fobId)).statusCode, 200);

@@ -12,20 +12,20 @@ void main() {
       ..on('GET', 'fobs/bath_1/changes', [
         fobChangeJson(1, {
           'action': 'create', 'name': 'Restroom', 'location': locationJson(),
-          'info': {'gender': 'male', 'sanitary_products': false, 'baby_changer': false},
+          'info': {'gender': 'male', 'period_products': false, 'baby_changer': false},
         }, fobId: 'bath_1', username: 'alice'),
         fobChangeJson(2, {
           'action': 'update_info',
-          'from': {'gender': 'male', 'sanitary_products': false, 'baby_changer': false},
-          'to': {'gender': 'all-gender', 'sanitary_products': true, 'baby_changer': false},
+          'from': {'gender': 'male', 'period_products': false, 'baby_changer': false},
+          'to': {'gender': 'all-gender', 'period_products': true, 'baby_changer': false},
         }, fobId: 'bath_1', username: 'bob'),
         fobChangeJson(3, {'action': 'rename', 'from': 'Restroom', 'to': 'Union restroom'},
             fobId: 'bath_1', username: 'alice'),
         // A user who has since deleted their account
         fobChangeJson(4, {
           'action': 'update_info',
-          'from': {'gender': 'all-gender', 'sanitary_products': true, 'baby_changer': false},
-          'to': {'gender': 'all-gender', 'sanitary_products': true, 'baby_changer': true},
+          'from': {'gender': 'all-gender', 'period_products': true, 'baby_changer': false},
+          'to': {'gender': 'all-gender', 'period_products': true, 'baby_changer': true},
         }, fobId: 'bath_1', username: null),
       ])
       ..install(); // as alice
