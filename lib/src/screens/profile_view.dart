@@ -12,12 +12,19 @@ import 'package:hydrate_mobile_flutter/src/screens/settings/settings_view.dart';
 import 'package:hydrate_mobile_flutter/src/utils/api.dart';
 import 'package:hydrate_mobile_flutter/src/utils/auth.dart';
 import 'package:hydrate_mobile_flutter/src/utils/stores.dart';
+import 'package:hydrate_mobile_flutter/src/utils/time.dart';
+import 'package:hydrate_mobile_flutter/src/utils/toast.dart' as toast;
 
+// Longest full name the backend accepts
+const int maxFullNameLength = 100;
+
+// A user's profile and contributions. Shows the signed in user's own profile when username is null.
 class ProfileView extends StatefulWidget {
-  const ProfileView({super.key, required this.settingsController, required this.camera});
+  const ProfileView({super.key, required this.settingsController, required this.camera, this.username});
 
   final SettingsController settingsController;
   final CameraDescription camera;
+  final String? username;
 
   static const String routeName = "/profile";
 
@@ -30,16 +37,20 @@ class _ProfileViewState extends State<ProfileView> {
   bool isLoading = true;
   String? errorMessage;
 
-  // Contribution data
+  Profile? profile;
   UserContributions? userContributions;
+
+  String get ownUsername => useTokenStore().state.username;
+  String get username => widget.username ?? ownUsername;
+  bool get isOwnProfile => username == ownUsername;
 
   @override
   void initState() {
     super.initState();
-    fetchUserContributions();
+    fetchProfile();
   }
 
-  Future<void> fetchUserContributions() async {
+  Future<void> fetchProfile() async {
     try {
       setState(() {
         isLoading = true;
@@ -49,11 +60,16 @@ class _ProfileViewState extends State<ProfileView> {
       final tokenStore = useTokenStore();
       final tokens = await AuthService.checkOrRefreshToken(tokenStore.state);
       if (tokens == null) {
-        debugPrint("Unable to fetch user contributions: No valid token");
+        debugPrint("Unable to fetch profile: No valid token");
         throw Exception("No valid token");
       }
 
-      final contributionsResponse = await getOwnUserContributions(tokens.accessToken);
+      final (fetchedProfile, contributionsResponse) = await (
+        getProfile(tokens.accessToken, username),
+        isOwnProfile
+            ? getOwnUserContributions(tokens.accessToken)
+            : getUserContributions(tokens.accessToken, username),
+      ).wait;
       if (contributionsResponse.statusCode != 200) {
         debugPrint("Unable to fetch user contributions: ${contributionsResponse.body}");
         throw Exception("Failed to fetch contributions: ${contributionsResponse.body}");
@@ -61,16 +77,52 @@ class _ProfileViewState extends State<ProfileView> {
 
       final contributions = UserContributions.fromJson(jsonDecode(contributionsResponse.body));
 
+      if (!mounted) return;
       setState(() {
+        profile = fetchedProfile;
         userContributions = contributions;
         isLoading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
-        errorMessage = 'Failed to load contributions: $e';
+        errorMessage = 'Failed to load profile: $e';
         isLoading = false;
       });
     }
+  }
+
+  Future<void> editName() async {
+    final currentProfile = profile;
+    if (currentProfile == null) return;
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (context) => _NameDialog(currentName: currentProfile.fullName),
+    );
+    if (newName == null) return;
+
+    final tokens = await AuthService.checkOrRefreshToken(useTokenStore().state);
+    final newProfile = Profile(fullName: newName, pictureLink: currentProfile.pictureLink);
+    final response = tokens == null ? null : await updateProfile(tokens.accessToken, username, newProfile);
+    if (!mounted) return;
+    if (response?.statusCode == 200) {
+      setState(() => profile = Profile.fromJson(jsonDecode(response!.body)));
+    } else {
+      toast.showToast(context, "Couldn't save your name, please try again.");
+    }
+  }
+
+  void openFob(String fobId) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FobDetailView(
+          settingsController: widget.settingsController,
+          camera: widget.camera,
+          fobId: fobId,
+        ),
+      ),
+    );
   }
 
   Widget _buildFobCard(Fob fob, IconData icon) {
@@ -80,7 +132,7 @@ class _ProfileViewState extends State<ProfileView> {
       child: ListTile(
         leading: Icon(icon, color: Theme.of(context).primaryColor),
         title: Text(fob.name),
-        subtitle: Text(fob.location.toString()),
+        subtitle: Text("Added ${formatDate(fob.createdAt)}"),
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -93,19 +145,7 @@ class _ProfileViewState extends State<ProfileView> {
             Icon(Icons.arrow_forward_ios, size: 16),
           ],
         ),
-        onTap: () {
-          // Navigate to the detail view for this fob
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => FobDetailView(
-                settingsController: widget.settingsController,
-                camera: widget.camera,
-                fobId: fob.id,
-              ),
-            ),
-          );
-        },
+        onTap: () => openFob(fob.id),
       ),
     );
   }
@@ -114,75 +154,82 @@ class _ProfileViewState extends State<ProfileView> {
     return Card(
       margin: const EdgeInsets.symmetric(vertical: 8, horizontal: 16),
       elevation: 2,
-      child: Padding(
-        padding: const EdgeInsets.all(12.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Header row with icon and title
-            Row(
-              children: [
-                Icon(icon, color: Theme.of(context).primaryColor),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        rating.fobId,
-                        style: Theme.of(context).textTheme.titleMedium,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      Text(
-                        rating.createdAt.toString(),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            
-            // Divider between header and details
-            const Divider(),
-            
-            // Rating details with average rating at center-right
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                // Rating details on the left
-                Expanded(
-                  child: RatingDetailsWidget(
-                    headerText: "",  // Empty header since we already show the ID above
-                    rating: rating,
-                  ),
-                ),
-                
-                // Average rating indicator on the right
-                Container(
-                  padding: const EdgeInsets.all(6),
-                  margin: const EdgeInsets.only(left: 8),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).primaryColor.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.star, size: 18, color: Colors.amber),
-                      const SizedBox(width: 4),
-                      Text(
-                        rating.average.toStringAsFixed(1),
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        // Ratings only have the place's id, so its name is on its own screen
+        onTap: () => openFob(rating.fobId),
+        child: Padding(
+          padding: const EdgeInsets.all(12.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header row with icon and title
+              Row(
+                children: [
+                  Icon(icon, color: Theme.of(context).primaryColor),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          rating.isFountainRating ? "Fountain rating" : "Bathroom rating",
+                          style: Theme.of(context).textTheme.titleMedium,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                      ),
-                    ],
+                        if (rating.createdAt != null)
+                          Text(
+                            formatDate(rating.createdAt!),
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
-          ],
+                  Icon(Icons.arrow_forward_ios, size: 16),
+                ],
+              ),
+
+              // Divider between header and details
+              const Divider(),
+
+              // Rating details with average rating at center-right
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  // Rating details on the left
+                  Expanded(
+                    child: RatingDetailsWidget(
+                      headerText: "",  // Empty header since the card already has a title
+                      rating: rating,
+                    ),
+                  ),
+
+                  // Average rating indicator on the right
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    margin: const EdgeInsets.only(left: 8),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.star, size: 18, color: Colors.amber),
+                        const SizedBox(width: 4),
+                        Text(
+                          rating.average.toStringAsFixed(1),
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -195,7 +242,7 @@ class _ProfileViewState extends State<ProfileView> {
 
     // Always wrap with RefreshIndicator, even for error and empty states
     return RefreshIndicator(
-      onRefresh: fetchUserContributions,
+      onRefresh: fetchProfile,
       child: errorMessage != null
           ? ListView(
               children: [
@@ -228,6 +275,37 @@ class _ProfileViewState extends State<ProfileView> {
     );
   }
 
+  // The user's full name if they've set one (with their username under it), otherwise their username
+  Widget _buildName() {
+    final fullName = profile?.fullName ?? "";
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.all(20.0),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          // Balances the edit button so the name stays centered
+          if (isOwnProfile) const SizedBox(width: 48),
+          Flexible(
+            child: Column(
+              children: [
+                Text(fullName.isNotEmpty ? fullName : username,
+                    style: textTheme.headlineMedium, textAlign: TextAlign.center),
+                if (fullName.isNotEmpty) Text("@$username", style: textTheme.bodyMedium),
+              ],
+            ),
+          ),
+          if (isOwnProfile)
+            IconButton(
+              icon: const Icon(Icons.edit),
+              tooltip: "Edit your name",
+              onPressed: profile == null ? null : editName,
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
@@ -235,43 +313,32 @@ class _ProfileViewState extends State<ProfileView> {
       initialIndex: currentTab,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text("Profile"),
+          title: Text(isOwnProfile ? "Profile" : username),
           actions: [
             // Add settings button in the app bar
-            IconButton(
-              icon: const Icon(Icons.settings),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (context) => SettingsView(
-                      settingsControler: widget.settingsController,
+            if (isOwnProfile)
+              IconButton(
+                icon: const Icon(Icons.settings),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => SettingsView(
+                        settingsControler: widget.settingsController,
+                      ),
                     ),
-                  ),
-                );
-              },
-            ),
+                  );
+                },
+              ),
           ],
         ),
         body: Column(
           children: [
             Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Stack(alignment: Alignment.bottomRight, children: [
-                const CircleAvatar(
-                    radius: 50,
-                    backgroundImage:
-                        AssetImage("assets/images/flutter_logo.png")),
-                InkWell(
-                  onTap: () {},
-                  child: const CircleAvatar(
-                      radius: 15,
-                      backgroundColor: Colors.blue,
-                      child: Icon(Icons.edit, size: 15, color: Colors.white)),
-                )
-              ]),
-              Padding(
-                  padding: const EdgeInsets.all(20.0),
-                  child: Text("Aiden Gonzalez",
-                      style: Theme.of(context).textTheme.headlineMedium)),
+              const CircleAvatar(
+                  radius: 50,
+                  backgroundImage:
+                      AssetImage("assets/images/flutter_logo.png")),
+              _buildName(),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
@@ -312,6 +379,7 @@ class _ProfileViewState extends State<ProfileView> {
             SizedBox(
               height: 50,
               child: AppBar(
+                automaticallyImplyLeading: false,
                 bottom: TabBar(
                   onTap: (int index) {
                     setState(() {
@@ -340,6 +408,47 @@ class _ProfileViewState extends State<ProfileView> {
           ],
         ),
       ),
+    );
+  }
+}
+
+// Asks for the user's full name (which can be cleared, to just show their username)
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.currentName});
+
+  final String currentName;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final controller = TextEditingController(text: widget.currentName);
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  void save() => Navigator.pop(context, controller.text.trim());
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text("Your name"),
+      content: TextField(
+        controller: controller,
+        autofocus: true,
+        maxLength: maxFullNameLength,
+        textCapitalization: TextCapitalization.words,
+        decoration: const InputDecoration(labelText: "Full name", helperText: "Leave empty to show your username"),
+        onSubmitted: (_) => save(),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text("Cancel")),
+        TextButton(onPressed: save, child: const Text("Save")),
+      ],
     );
   }
 }

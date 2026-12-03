@@ -110,14 +110,27 @@ class _FobDetailViewState extends State<FobDetailView> {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: RatingDetailsWidget(
-                  headerText: ratingWithDetails.user.username,
-                  rating: ratingWithDetails.rating
+                child: InkWell(
+                  onTap: () => openProfile(ratingWithDetails.user.username),
+                  child: RatingDetailsWidget(
+                    headerText: ratingWithDetails.user.username,
+                    rating: ratingWithDetails.rating
+                  ),
                 ),
               )
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  void openProfile(String username) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => ProfileView(
+            settingsController: widget.settingsController, camera: widget.camera, username: username),
       ),
     );
   }
@@ -260,27 +273,27 @@ class _FobDetailViewState extends State<FobDetailView> {
         const SizedBox(height: 15),
         Row(
           children: [
-            InkWell(
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => ProfileView(settingsController: widget.settingsController, camera: widget.camera),
-                  ),
-                );
-              },
-              child: const CircleAvatar(
-                radius: 25,
-                backgroundImage: AssetImage("assets/images/flutter_logo.png"),
-              ),
-            ),
-            const SizedBox(width: 10),
+            // The creator, linking to their profile (unless they've deleted their account)
             Expanded(
-              child: Text(
-                fobWithDetails.user?.username ?? "Deleted user",
-                style: Theme.of(context).textTheme.bodyLarge,
-                overflow: TextOverflow.ellipsis,
-                maxLines: 1,
+              child: InkWell(
+                onTap: fobWithDetails.user == null ? null : () => openProfile(fobWithDetails.user!.username),
+                child: Row(
+                  children: [
+                    const CircleAvatar(
+                      radius: 25,
+                      backgroundImage: AssetImage("assets/images/flutter_logo.png"),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        fobWithDetails.user?.username ?? "Deleted user",
+                        style: Theme.of(context).textTheme.bodyLarge,
+                        overflow: TextOverflow.ellipsis,
+                        maxLines: 1,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 10), // Replace Spacer with SizedBox for consistent spacing

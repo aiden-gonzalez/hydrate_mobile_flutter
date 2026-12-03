@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 
 import 'package:hydrate_mobile_flutter/src/models/auth.dart';
 import 'package:hydrate_mobile_flutter/src/models/fobs.dart';
+import 'package:hydrate_mobile_flutter/src/models/profiles.dart';
 import 'package:hydrate_mobile_flutter/src/utils/constants.dart';
 import 'package:hydrate_mobile_flutter/src/utils/env.dart';
 
@@ -206,6 +207,19 @@ Future<http.Response> getOwnUserContributions(String token) async {
 
 Future<http.Response> getUserContributions(String token, String username) async {
   return await apiRequest(HttpMethod.get, "profiles/$username/contributions", token: token);
+}
+
+Future<Profile> getProfile(String token, String username) async {
+  final response = await apiRequest(HttpMethod.get, "profiles/$username", token: token);
+  if (response.statusCode != 200) {
+    return Future.error("Failed to get profile (${response.statusCode}): ${response.body}");
+  }
+  return Profile.fromJson(jsonDecode(response.body) as Map<String, dynamic>);
+}
+
+// Users can only update their own profile
+Future<http.Response> updateProfile(String token, String username, Profile profile) {
+  return apiRequest(HttpMethod.put, "profiles/$username", body: profile.toJson(), token: token);
 }
 
 // API UTILS

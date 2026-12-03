@@ -38,7 +38,7 @@ const devices = {
 
 // Images drawn as backgrounds (DecorationImage) rather than Image widgets, which have to be loaded
 // up front to show up in a render
-const backgroundImages = ['assets/images/home.jpg'];
+const backgroundImages = ['assets/images/home.jpg', 'assets/images/flutter_logo.png'];
 
 const camera = CameraDescription(name: 'none', lensDirection: CameraLensDirection.back, sensorOrientation: 0);
 
@@ -83,6 +83,12 @@ Map<String, ScreenToRender> screens(SettingsController settings) {
     'bathroom_details': ScreenToRender(bathroomDetails),
     'bathroom_edit_details': ScreenToRender(bathroomDetails, interact: tapMenuItem('Edit details')),
     'profile': ScreenToRender(() => ProfileView(settingsController: settings, camera: camera)),
+    'profile_ratings': ScreenToRender(() => ProfileView(settingsController: settings, camera: camera),
+        interact: (tester) async {
+          await tester.tap(find.widgetWithIcon(Tab, Icons.star));
+          await settle(tester);
+        }),
+    'other_profile': ScreenToRender(() => ProfileView(settingsController: settings, camera: camera, username: 'dana')),
   };
 }
 
@@ -110,6 +116,9 @@ FakeBackend fakeBackend() {
       fobChangeJson(3, {'action': 'rename', 'from': 'Library fountain', 'to': 'Library 2nd floor fountain'},
           changedAt: ago(const Duration(hours: 5))),
     ])
+    ..on('GET', 'profiles/alice', {'full_name': 'Alice Smith', 'picture_link': 'https://i.imgur.com/JGmoHaP.jpeg'})
+    ..on('GET', 'profiles/dana', {'full_name': '', 'picture_link': 'https://i.imgur.com/JGmoHaP.jpeg'})
+    ..on('GET', 'profiles/dana/contributions', contributionsJson(fobs: [bathroom]))
     ..on('GET', 'me/contributions', contributionsJson(
       fobs: [fountain, bathroomJson(id: 'bath_2', name: 'Gym locker room')],
       ratings: [fountainRatingJson(id: 'fountrate_3', rater: 'alice')],
