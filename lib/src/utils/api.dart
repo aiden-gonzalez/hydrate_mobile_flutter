@@ -93,12 +93,14 @@ Future<http.Response> createFob(String token, FobCreationDetails fobCreationDeta
   return apiRequest(HttpMethod.post, "fobs", body: request, token: token);
 }
 
-Future<List<Fob>> getFobsInArea(String token, LatLng location, {int radiusInMeters = 1000}) async {
+Future<List<Fob>> getFobsInArea(String token, LatLng location,
+    {int radiusInMeters = 1000, FobFilters filters = const FobFilters()}) async {
   final params = {
     'latitude': location.latitude.toString(),
     'longitude': location.longitude.toString(),
     // The backend rejects searches wider than this
-    'radius': radiusInMeters.clamp(1, maxFobSearchRadiusMeters).toString()
+    'radius': radiusInMeters.clamp(1, maxFobSearchRadiusMeters).toString(),
+    ...filters.toQueryParams(),
   };
 
   final fobsJson = await apiRequest(HttpMethod.get, "fobs", params: params, token: token);

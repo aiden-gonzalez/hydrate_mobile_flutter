@@ -9,6 +9,7 @@ import 'package:hydrate_mobile_flutter/src/models/fobs.dart';
 import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_create_view.dart';
 import 'package:hydrate_mobile_flutter/src/screens/fobs/fob_detail_view.dart';
 import 'package:hydrate_mobile_flutter/src/screens/map/fob_card_list_view.dart';
+import 'package:hydrate_mobile_flutter/src/screens/map/fob_filter_sheet.dart';
 import 'package:hydrate_mobile_flutter/src/screens/settings/settings_controller.dart';
 import 'package:hydrate_mobile_flutter/src/utils/api.dart';
 import 'package:hydrate_mobile_flutter/src/utils/calc.dart' as calc;
@@ -32,6 +33,7 @@ class _OpenMapViewState extends State<OpenMapView> {
   LatLng fobsCenter = LatLng(40.429052, -86.913124); // Default center until we get user location
   List<Fob> fobs = []; // Fobs currently fetched for map
   List<Marker> markers = []; // Markers currently on map
+  FobFilters filters = const FobFilters(); // What the user has filtered the map to
   
   Timer? debounceTimer;
   bool _isLoadingLocation = false;
@@ -54,6 +56,7 @@ class _OpenMapViewState extends State<OpenMapView> {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         // Location services are not enabled
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Location services are disabled')),
         );
@@ -70,6 +73,7 @@ class _OpenMapViewState extends State<OpenMapView> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           // Permissions are denied
+          if (!mounted) return;
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Location permissions are denied')),
           );
@@ -84,6 +88,7 @@ class _OpenMapViewState extends State<OpenMapView> {
       
       if (permission == LocationPermission.deniedForever) {
         // Permissions are permanently denied
+        if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Location permissions are permanently denied')),
         );
@@ -142,7 +147,7 @@ class _OpenMapViewState extends State<OpenMapView> {
 
     List<Fob> fobsInArea;
     try {
-      fobsInArea = await getFobsInArea(tokens.accessToken, cameraPosition, radiusInMeters: radius);
+      fobsInArea = await getFobsInArea(tokens.accessToken, cameraPosition, radiusInMeters: radius, filters: filters);
     } catch (e) {
       debugPrint("Unable to fetch markers: $e");
       return;
@@ -221,6 +226,13 @@ class _OpenMapViewState extends State<OpenMapView> {
     }
   }
 
+  Future<void> editFilters() async {
+    final newFilters = await showFobFilterSheet(context, filters);
+    if (newFilters == null || newFilters == filters) return;
+    setState(() => filters = newFilters);
+    fetchMarkersForCamera(mapController.camera);
+  }
+
   int getMapRadius(LatLngBounds bounds) {
     final radius = calc.distance(bounds.northEast, bounds.southWest) / 2;
     return radius.toInt();
@@ -284,34 +296,58 @@ class _OpenMapViewState extends State<OpenMapView> {
                     ),
                   ),
                   
-                  // Contribute button - right side (bottom right corner)
+                  // Filter and contribute buttons - right side (bottom right corner)
                   Positioned(
                     right: 0,
                     bottom: 0,
-                    child: FloatingActionButton.extended(
-                      heroTag: "contributeBtn",
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => FobCreateView(
-                            camera: widget.camera,
-                            initialLocation: mapController.camera.center,
-                            initialZoom: mapController.camera.zoom
-                          )),
-                        ).then((success) => {
-                          if (success != null && success) {
-                            fetchMarkersForCamera(mapController.camera)
-                          }
-                        });
-                      },
-                      label: const Text("Contribute"),
-                      icon: const Icon(Icons.add),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16.0),
+                          child: FloatingActionButton(
+                            heroTag: "filterBtn",
+                            tooltip: "Filter places",
+                            onPressed: editFilters,
+                            backgroundColor: Colors.white,
+                            // A dot shows when filters are on
+                            child: Badge(
+                              isLabelVisible: filters.isActive,
+                              child: const Icon(Icons.filter_list, color: Colors.blue),
+                            ),
+                          ),
+                        ),
+                        FloatingActionButton.extended(
+                          heroTag: "contributeBtn",
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => FobCreateView(
+                                camera: widget.camera,
+                                initialLocation: mapController.camera.center,
+                                initialZoom: mapController.camera.zoom
+                              )),
+                            ).then((success) => {
+                              if (success != null && success) {
+                                fetchMarkersForCamera(mapController.camera)
+                              }
+                            });
+                          },
+                          label: const Text("Contribute"),
+                          icon: const Icon(Icons.add),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
           ),
+          if (fobs.isEmpty && filters.isActive)
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text("No places here match your filters", style: Theme.of(context).textTheme.bodyLarge),
+            ),
           if (fobs.isNotEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 16.0),

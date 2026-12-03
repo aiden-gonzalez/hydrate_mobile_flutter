@@ -25,6 +25,7 @@ import 'package:hydrate_mobile_flutter/src/screens/startup/signup_screen.dart';
 import 'package:hydrate_mobile_flutter/src/screens/startup/welcome_screen.dart';
 
 import 'support/fake_backend.dart';
+import 'support/fake_location.dart';
 import 'support/fixtures.dart';
 import 'support/test_store_scope.dart';
 
@@ -69,6 +70,13 @@ Map<String, ScreenToRender> screens(SettingsController settings) {
     'signup': ScreenToRender(() => SignupScreen(settingsController: settings, camera: camera), signedIn: false),
     'reset_password': ScreenToRender(() => const ResetPasswordScreen(email: 'you@example.com'), signedIn: false),
     'map': ScreenToRender(() => OpenMapView(settingsController: settings, camera: camera)),
+    'map_filters': ScreenToRender(() => OpenMapView(settingsController: settings, camera: camera),
+        interact: (tester) async {
+          await tester.tap(find.byTooltip('Filter places'));
+          await settle(tester);
+          await tester.tap(find.text('Bathrooms'));
+          await settle(tester);
+        }),
     'fountain_details': ScreenToRender(fountainDetails),
     'fountain_details_menu': ScreenToRender(fountainDetails, interact: (tester) async {
       await tester.tap(find.byType(PopupMenuButton<String>));
@@ -195,6 +203,7 @@ void main() {
       for (final MapEntry(key: deviceName, value: device) in devices.entries) {
         testWidgets('$screenName ($deviceName)', (tester) async {
           fakeBackend().install(username: screen.signedIn ? 'alice' : null);
+          fakeLocationServicesOff();
           await renderScreen(
               tester, screen, device.size, device.pixelRatio, '$outputDir/${screenName}_$deviceName.png');
         });
