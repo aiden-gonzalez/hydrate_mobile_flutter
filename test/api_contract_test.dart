@@ -51,6 +51,17 @@ void main() {
     final nearby = await getFobsInArea(token, LatLng(location.lat, location.lng), radiusInMeters: 1000000);
     expect(nearby.map((fob) => fob.id), contains(fobId));
 
+    // Correct its info and rename it
+    final updated = await updateFobInfo(token, fobId, const FountainInfo(bottleFiller: false));
+    expect(updated.statusCode, 200, reason: updated.body);
+    expect((Fob.fromJson(jsonDecode(updated.body)).info as FountainInfo).bottleFiller, isFalse);
+    // Bathroom info on a fountain is rejected
+    expect((await updateFobInfo(token, fobId, BathroomInfo.from(
+        gender: 'male', sanitaryProducts: false, babyChanger: false))).statusCode, 400);
+    final renamed = await renameFob(token, fobId, 'Renamed contract fountain');
+    expect(renamed.statusCode, 200, reason: renamed.body);
+    expect(Fob.fromJson(jsonDecode(renamed.body)).name, 'Renamed contract fountain');
+
     // Rate it and load the details screen data
     final rating = await createRating(token, fobId,
         const FountainRatingDetails(pressure: 4, taste: 5, temperature: 3));

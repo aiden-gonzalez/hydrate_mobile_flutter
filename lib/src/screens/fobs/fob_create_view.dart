@@ -8,6 +8,7 @@ import 'package:hydrate_mobile_flutter/src/models/fobs.dart';
 import 'package:hydrate_mobile_flutter/src/models/misc.dart';
 import 'package:hydrate_mobile_flutter/src/screens/take_picture_screen.dart';
 import 'package:hydrate_mobile_flutter/src/utils/api.dart';
+import 'package:hydrate_mobile_flutter/src/utils/constants.dart' as constants;
 import 'package:hydrate_mobile_flutter/src/utils/images.dart';
 import 'package:hydrate_mobile_flutter/src/utils/stores.dart';
 import 'package:hydrate_mobile_flutter/src/utils/toast.dart' as toast;
@@ -231,9 +232,11 @@ class _FobCreateViewState extends State<FobCreateView> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: TextFormField(
               decoration: const InputDecoration(labelText: "Name"),
+              maxLength: constants.maxFobNameLength,
               onChanged: (value) => setState(() => name = value),
               validator: (value) {
-                if (value == null || value.isEmpty) {
+                // The backend rejects blank names
+                if (value == null || value.trim().isEmpty) {
                   return 'Please enter a name';
                 }
                 return null;
@@ -309,7 +312,7 @@ class _FobCreateViewState extends State<FobCreateView> {
         useTokenStore().state.accessToken,
         FobCreationDetails(
           type: isFountain ? FobType.fountain : FobType.bathroom,
-          name: name,
+          name: name.trim(),
           location: Location(
             lat: selectedLocation?.latitude ?? widget.initialLocation.latitude,
             lng: selectedLocation?.longitude ?? widget.initialLocation.longitude,
