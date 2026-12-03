@@ -678,7 +678,7 @@ packages:
     source: hosted
     version: "2.1.0"
   provider:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: provider
       sha256: c8a055ee5ce3fd98d6fc872478b03823ffdb448699c6ebdbbc71d59b596fd48c
@@ -907,7 +907,7 @@ packages:
     source: hosted
     version: "3.1.4"
   zustand:
-    dependency: transitive
+    dependency: "direct dev"
     description:
       name: zustand
       sha256: "0d87bbe1fdf056b16d2719218d76b781c3b8d3dc6a8173ce0115a32be56e2a64"
