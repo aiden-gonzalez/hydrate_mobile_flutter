@@ -54,18 +54,33 @@ class _SignupScreenState extends State<SignupScreen> {
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    CustomTextField(
-                      textField: TextField(
-                        onChanged: (value) {
-                          username = value;
-                        },
-                        style: const TextStyle(
-                          fontSize: 20,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        CustomTextField(
+                          textField: TextField(
+                            onChanged: (value) {
+                              username = value;
+                            },
+                            style: const TextStyle(
+                              fontSize: 20,
+                            ),
+                            autocorrect: false,
+                            maxLength: 30,
+                            decoration: InputDecoration.collapsed(hintText: "Username"),
+                          ),
                         ),
-                        autocorrect: false,
-                        maxLength: 30,
-                        decoration: InputDecoration.collapsed(hintText: "Username (letters, numbers, _ and .)"),
-                      ),
+                        // The format rule doesn't fit in the hint on phone-width screens
+                        Padding(
+                          padding: const EdgeInsets.only(left: 32, top: 4),
+                          child: Text(
+                            "3-30 letters, numbers, underscores or periods",
+                            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     CustomTextField(
                       textField: TextField(
