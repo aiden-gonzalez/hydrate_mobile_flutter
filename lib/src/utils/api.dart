@@ -12,6 +12,9 @@ import 'package:hydrate_mobile_flutter/src/utils/env.dart';
 
 enum HttpMethod { get, post, put, delete }
 
+// All requests go through this client, so tests can swap in a fake backend
+http.Client httpClient = http.Client();
+
 // AUTH ENDPOINTS
 
 Future<http.Response> login(String email, String password) {
@@ -188,7 +191,7 @@ Future<http.StreamedResponse> uploadPicture(String uploadUrl, File imageFile) as
   request.headers.addAll({'Content-Type': 'application/octet-stream'});
   request.bodyBytes = await imageFile.readAsBytes();
 
-  return await request.send();
+  return await httpClient.send(request);
 }
 
 Future<http.Response> apiRequest(HttpMethod method, String path,
@@ -210,9 +213,9 @@ Future<http.Response> apiRequest(HttpMethod method, String path,
   }
 
   return switch (method) {
-    HttpMethod.get => http.get(uri, headers: headers),
-    HttpMethod.post => http.post(uri, headers: headers, body: jsonBody),
-    HttpMethod.put => http.put(uri, headers: headers, body: jsonBody),
-    HttpMethod.delete => http.delete(uri, headers: headers, body: body == null ? null : jsonBody)
+    HttpMethod.get => httpClient.get(uri, headers: headers),
+    HttpMethod.post => httpClient.post(uri, headers: headers, body: jsonBody),
+    HttpMethod.put => httpClient.put(uri, headers: headers, body: jsonBody),
+    HttpMethod.delete => httpClient.delete(uri, headers: headers, body: body == null ? null : jsonBody)
   };
 }
