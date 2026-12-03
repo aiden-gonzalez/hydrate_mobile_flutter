@@ -77,6 +77,9 @@ Map<String, ScreenToRender> screens(SettingsController settings) {
     'fountain_edit_details': ScreenToRender(fountainDetails, interact: tapMenuItem('Edit details')),
     'fountain_rename': ScreenToRender(fountainDetails, interact: tapMenuItem('Rename')),
     'fountain_history': ScreenToRender(() => const FobHistoryView(fobId: 'fount_1')),
+    // alice has rated this one
+    'fountain_rated_details': ScreenToRender(
+        () => FobDetailView(settingsController: settings, camera: camera, fobId: 'fount_2')),
     'bathroom_details': ScreenToRender(bathroomDetails),
     'bathroom_edit_details': ScreenToRender(bathroomDetails, interact: tapMenuItem('Edit details')),
     'profile': ScreenToRender(() => ProfileView(settingsController: settings, camera: camera)),
@@ -97,6 +100,8 @@ FakeBackend fakeBackend() {
     ]))
     // Its creator has deleted their account
     ..on('GET', 'fobs/bath_1/details', fobDetailsJson(bathroom, creatorDeleted: true, ratings: [bathroomRatingJson()]))
+    ..on('GET', 'fobs/fount_2/details', fobDetailsJson(fountainJson(id: 'fount_2', name: 'Gym fountain', creator: 'bob'),
+        ratings: [fountainRatingJson(id: 'fountrate_9', fobId: 'fount_2', rater: 'alice', pressure: 2)]))
     ..on('GET', 'fobs/fount_1/changes', [
       fobChangeJson(1, {'action': 'create', 'name': 'Library fountain', 'location': locationJson(),
           'info': {'bottle_filler': false}}, changedAt: ago(const Duration(days: 12))),

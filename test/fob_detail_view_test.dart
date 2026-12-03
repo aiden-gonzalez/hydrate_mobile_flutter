@@ -167,4 +167,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(result, isTrue);
   });
+
+  testWidgets('offers to edit your rating once you have rated the place', (tester) async {
+    FakeBackend()
+      ..on('GET', 'fobs/fount_1/details', fobDetailsJson(fountainJson(creator: 'bob'), ratings: [fountainRatingJson(rater: 'carol')]))
+      ..on('GET', 'fobs/fount_2/details', fobDetailsJson(fountainJson(id: 'fount_2', creator: 'bob'), ratings: [
+        fountainRatingJson(rater: 'carol'),
+        fountainRatingJson(id: 'fountrate_2', fobId: 'fount_2', rater: 'alice', pressure: 2),
+      ]))
+      ..install(); // as alice
+
+    await showDetails(tester, 'fount_1');
+    expect(find.text('Add Rating'), findsOneWidget);
+
+    await showDetails(tester, 'fount_2');
+    expect(find.text('Edit your rating'), findsOneWidget);
+    await tester.tap(find.text('Edit your rating'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(AppBar, 'Edit your rating'), findsOneWidget);
+  });
 }

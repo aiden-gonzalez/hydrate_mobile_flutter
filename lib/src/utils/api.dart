@@ -149,6 +149,11 @@ Future<http.Response> createRating(String token, String fobId, dynamic ratingDet
   return apiRequest(HttpMethod.post, "fobs/$fobId/ratings", body: request, token: token);
 }
 
+// Users can only rate a place once, then update that rating
+Future<http.Response> updateRating(String token, String fobId, String ratingId, dynamic ratingDetails) {
+  return apiRequest(HttpMethod.put, "fobs/$fobId/ratings/$ratingId", body: ratingDetails.toJson(), token: token);
+}
+
 // PICTURE ENDPOINTS
 
 Future<void> pictureUploadFlow(String token, String fobId, File imageFile) async {
