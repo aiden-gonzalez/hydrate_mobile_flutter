@@ -321,7 +321,7 @@ class _FobCreateViewState extends State<FobCreateView> {
               ? FountainInfo(bottleFiller: hasBottleFiller)
               : BathroomInfo.from(
                   gender: gender,
-                  sanitaryProducts: hasPeriodProducts,
+                  periodProducts: hasPeriodProducts,
                   babyChanger: hasBabyChanger,
                 ),
         ),

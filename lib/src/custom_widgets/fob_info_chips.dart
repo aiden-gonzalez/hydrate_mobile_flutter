@@ -34,8 +34,8 @@ class FobInfoChips extends StatelessWidget {
       ],
       BathroomInfo info => [
         buildChip(context, Icons.wc, genderLabel(info.gender)),
-        buildChip(context, Icons.spa, info.sanitaryProducts ? "Period products" : "No period products",
-            available: info.sanitaryProducts),
+        buildChip(context, Icons.spa, info.periodProducts ? "Period products" : "No period products",
+            available: info.periodProducts),
         buildChip(context, Icons.baby_changing_station, info.babyChanger ? "Baby changer" : "No baby changer",
             available: info.babyChanger),
       ],
