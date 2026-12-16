@@ -25,6 +25,9 @@ To check screen layouts without a device, `tool/render_screens.sh` renders the s
 `build/screenshots/`. Pass a screen name to render just that one, e.g.
 `tool/render_screens.sh signup`.
 
+For pull requests that change what users see, `tool/pr_screenshots.sh <PR number>` renders the PR's
+base and head branches and posts before/after screenshots of the changed screens as a comment on it.
+
 ## Release builds (Google Play)
 
 Release builds are signed with an *upload key* read from `android/key.properties`,
