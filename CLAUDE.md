@@ -33,3 +33,10 @@ CI uses the same Flutter version (see `.github/workflows/ci.yml`).
   opening or updating the PR, run `tool/pr_screenshots.sh <PR number>`. It renders the base and head
   branches, pushes the images of changed and new screens to the `pr-screenshots` branch, and adds (or
   updates) a before/after comment on the PR. Check the comment's images before asking for review.
+
+## Wording
+
+- Say "period products" (not "sanitary" or "menstrual" products), in anything users see and in code:
+  the API field is `period_products` and the Dart field `periodProducts`.
+- Feature labels use the same sentence-case phrasing when creating, editing and filtering: "Has a
+  bottle filler", "Has period products", "Has a baby changer".

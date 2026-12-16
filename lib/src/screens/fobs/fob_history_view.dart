@@ -48,7 +48,7 @@ class _FobHistoryViewState extends State<FobHistoryView> {
       add("Bottle filler", yesNo(from.bottleFiller), yesNo(to.bottleFiller));
     } else if (from is BathroomInfo && to is BathroomInfo) {
       add("Gender", FobInfoChips.genderLabel(from.gender), FobInfoChips.genderLabel(to.gender));
-      add("Period products", yesNo(from.sanitaryProducts), yesNo(to.sanitaryProducts));
+      add("Period products", yesNo(from.periodProducts), yesNo(to.periodProducts));
       add("Baby changer", yesNo(from.babyChanger), yesNo(to.babyChanger));
     }
     return lines;

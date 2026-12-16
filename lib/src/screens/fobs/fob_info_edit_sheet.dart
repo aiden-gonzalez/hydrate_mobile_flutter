@@ -25,7 +25,7 @@ class FobInfoEditSheet extends StatefulWidget {
 class _FobInfoEditSheetState extends State<FobInfoEditSheet> {
   late bool bottleFiller;
   late BathroomGender gender;
-  late bool sanitaryProducts;
+  late bool periodProducts;
   late bool babyChanger;
 
   bool get isFountain => widget.info is FountainInfo;
@@ -36,20 +36,20 @@ class _FobInfoEditSheetState extends State<FobInfoEditSheet> {
     final info = widget.info;
     bottleFiller = info is FountainInfo && info.bottleFiller;
     gender = info is BathroomInfo ? info.gender : BathroomGender.allGender;
-    sanitaryProducts = info is BathroomInfo && info.sanitaryProducts;
+    periodProducts = info is BathroomInfo && info.periodProducts;
     babyChanger = info is BathroomInfo && info.babyChanger;
   }
 
   dynamic get newInfo => isFountain
       ? FountainInfo(bottleFiller: bottleFiller)
-      : BathroomInfo(gender: gender, sanitaryProducts: sanitaryProducts, babyChanger: babyChanger);
+      : BathroomInfo(gender: gender, periodProducts: periodProducts, babyChanger: babyChanger);
 
   bool get isChanged {
     final info = widget.info;
     return switch (info) {
       FountainInfo info => info.bottleFiller != bottleFiller,
       BathroomInfo info =>
-        info.gender != gender || info.sanitaryProducts != sanitaryProducts || info.babyChanger != babyChanger,
+        info.gender != gender || info.periodProducts != periodProducts || info.babyChanger != babyChanger,
       _ => false,
     };
   }
@@ -70,7 +70,7 @@ class _FobInfoEditSheetState extends State<FobInfoEditSheet> {
             const SizedBox(height: 8),
             if (isFountain)
               CheckboxListTile(
-                title: const Text("Has Bottle Filler"),
+                title: const Text("Has a bottle filler"),
                 value: bottleFiller,
                 onChanged: (value) => setState(() => bottleFiller = value!),
                 secondary: const Icon(Icons.water_drop),
@@ -85,13 +85,13 @@ class _FobInfoEditSheetState extends State<FobInfoEditSheet> {
                     .toList(),
               ),
               CheckboxListTile(
-                title: const Text('Period Products Available'),
-                value: sanitaryProducts,
-                onChanged: (value) => setState(() => sanitaryProducts = value!),
+                title: const Text('Has period products'),
+                value: periodProducts,
+                onChanged: (value) => setState(() => periodProducts = value!),
                 secondary: const Icon(Icons.spa),
               ),
               CheckboxListTile(
-                title: const Text('Baby Changer Available'),
+                title: const Text('Has a baby changer'),
                 value: babyChanger,
                 onChanged: (value) => setState(() => babyChanger = value!),
                 secondary: const Icon(Icons.baby_changing_station),

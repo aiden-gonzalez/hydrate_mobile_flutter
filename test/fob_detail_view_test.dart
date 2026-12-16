@@ -93,7 +93,7 @@ void main() {
 
     // Nothing to save until something changes
     expect(tester.widget<FilledButton>(find.widgetWithText(FilledButton, 'Save')).onPressed, isNull);
-    await tester.tap(find.text('Has Bottle Filler'));
+    await tester.tap(find.text('Has a bottle filler'));
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Save'));
     await tester.pumpAndSettle();

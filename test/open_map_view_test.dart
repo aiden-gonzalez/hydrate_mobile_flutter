@@ -52,7 +52,7 @@ void main() {
     expect(query, containsPair('type', 'bathroom'));
     expect(query, containsPair('gender', 'female'));
     expect(query, containsPair('baby_changer', 'true'));
-    expect(query.containsKey('sanitary_products'), isFalse);
+    expect(query.containsKey('period_products'), isFalse);
     expect(find.text('No places here match your filters'), findsOneWidget);
 
     // Clearing goes back to everything

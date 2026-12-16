@@ -25,14 +25,14 @@ class _FobFilterSheetState extends State<FobFilterSheet> {
   late FobType? type = widget.filters.type;
   late bool bottleFiller = widget.filters.bottleFiller;
   late BathroomGender? gender = widget.filters.gender;
-  late bool sanitaryProducts = widget.filters.sanitaryProducts;
+  late bool periodProducts = widget.filters.periodProducts;
   late bool babyChanger = widget.filters.babyChanger;
 
   FobFilters get filters => FobFilters(
     type: type,
     bottleFiller: bottleFiller,
     gender: gender,
-    sanitaryProducts: sanitaryProducts,
+    periodProducts: periodProducts,
     babyChanger: babyChanger,
   );
 
@@ -80,8 +80,8 @@ class _FobFilterSheetState extends State<FobFilterSheet> {
               SwitchListTile(
                 title: const Text("Has period products"),
                 secondary: const Icon(Icons.spa),
-                value: sanitaryProducts,
-                onChanged: (value) => setState(() => sanitaryProducts = value),
+                value: periodProducts,
+                onChanged: (value) => setState(() => periodProducts = value),
               ),
               SwitchListTile(
                 title: const Text("Has a baby changer"),
